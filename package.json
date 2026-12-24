@@ -1,0 +1,32 @@
+{
+  "name": "pi-system-awareness",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reports the current date, OS, privilege elevation, tmux session, and scratch directory to the agent",
+  "keywords": [
+    "pi-package"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/realshw/pi-system-awareness.git"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "files": [
+    "*.ts"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.8.0",
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

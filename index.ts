@@ -160,6 +160,7 @@ function scratchGuidelines(ctx: ExtensionContext, value: unknown): Guidelines | 
   return [
     `Use ${candidate} for scratch and temporary work files.`,
     `Create a separate subdirectory under ${candidate} for each task.`,
+    `Access existing scratch files under ${candidate} only when the user asks.`,
   ];
 }
 

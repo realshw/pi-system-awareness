@@ -1,5 +1,5 @@
 {
-  "name": "pi-system-awareness",
+  "name": "system-awareness",
   "version": "0.1.0",
   "type": "module",
   "description": "Reports the current date, OS, privilege elevation, tmux session, and scratch directory to the agent",
@@ -8,7 +8,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/realshw/pi-system-awareness.git"
+    "url": "git+https://github.com/realshw/system-awareness.git"
   },
   "pi": {
     "extensions": [

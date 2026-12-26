@@ -1,3 +1,3 @@
-# pi-system-awareness
+# system-awareness
 
 See [index.ts](index.ts).

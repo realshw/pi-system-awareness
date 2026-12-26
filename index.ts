@@ -12,7 +12,7 @@ type Prepare = () => Guidelines | undefined | Promise<Guidelines | undefined>;
 /** Runs execFile as a promise; detection commands must not block the event loop. */
 const exec = promisify(execFile);
 
-/** Returns true on native Windows; WSL reports linux and is treated as Linux. */
+/** Returns true on native Windows; WSL reports Linux and is treated as Linux. */
 function isWindows(): boolean {
   return process.platform === "win32";
 }
@@ -40,15 +40,6 @@ function warn(ctx: ExtensionContext, message: string) {
 
 function reason(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Reads merged global and project settings; a trusted project's `awareness.scratch` overrides the
- * user value and changes where the agent writes scratch files.
- */
-function scratchSetting(pi: ExtensionAPI): unknown {
-  const group = (pi.getSettings() as Record<string, unknown>).awareness;
-  return typeof group === "object" && group !== null ? (group as Record<string, unknown>).scratch : undefined;
 }
 
 function isTermux(): boolean {
@@ -97,7 +88,7 @@ async function elevation(windows: boolean, termux: boolean): Promise<string | un
   return guidelineIfAvailable(
     "sudo",
     ["-n", "true"],
-    "Use sudo directly for privileged commands; it is passwordless here.",
+    "Use sudo directly for privileged commands; it is passwordless on this machine.",
   );
 }
 
@@ -134,31 +125,29 @@ async function systemGuidelines(): Promise<Guidelines> {
   return guidelines;
 }
 
-const SCRATCH_SETTING = "awareness.scratch";
-
-function scratchGuidelines(ctx: ExtensionContext, value: unknown): Guidelines | undefined {
+function scratchGuidelines(ctx: ExtensionContext, value: string | undefined): Guidelines | undefined {
   if (typeof value !== "string" || value.trim() === "") {
-    warn(ctx, `No "${SCRATCH_SETTING}" setting; set an absolute path in settings.json.`);
+    warn(ctx, `No TMPDIR environment variable. Export an absolute path in your shell profile.`);
     return undefined;
   }
 
   const candidate = value.trim();
-  // Also rejects a Windows path on this platform; creating one here would leave a directory
-  // named like the path in whatever working directory the agent happens to run.
+  // This also rejects a Windows path on this platform; creating it would leave a directory named
+  // after the path in the working directory where Pi runs.
   if (!isAbsolute(candidate)) {
-    warn(ctx, `Ignoring ${SCRATCH_SETTING} "${candidate}": not an absolute path on this platform.`);
+    warn(ctx, `Ignoring "${candidate}": not an absolute path on this platform.`);
     return undefined;
   }
 
   try {
     mkdirSync(candidate, { recursive: true });
   } catch (error) {
-    warn(ctx, `Cannot create ${SCRATCH_SETTING} "${candidate}": ${reason(error)}`);
+    warn(ctx, `Cannot create "${candidate}": ${reason(error)}`);
     return undefined;
   }
 
   return [
-    `Use ${candidate} for scratch and temporary work files.`,
+    `Use ${candidate} as a temporary directory for scratch space.`,
     `Create a separate subdirectory under ${candidate} for each task.`,
     `Access existing scratch files under ${candidate} only when the user asks.`,
   ];
@@ -190,7 +179,7 @@ function sessionCreation(mux: string): { file: string; args: string[]; script?: 
 
 async function ensureSession(ctx: ExtensionContext): Promise<string | undefined> {
   if (!(await succeeds(MUX, ["-V"]))) {
-    warn(ctx, `Skipping tmux: ${MUX} is not on PATH.`);
+    warn(ctx, `No ${MUX} executable found. Skipping tmux.`);
     return undefined;
   }
 
@@ -241,10 +230,10 @@ function dateGuidelines(now = new Date()): Guidelines {
   return [`The current date is ${date}${timeZone ? ` (${timeZone})` : ""}.`];
 }
 
-async function detectAll(pi: ExtensionAPI, ctx: ExtensionContext): Promise<Guidelines> {
+async function detectAll(ctx: ExtensionContext): Promise<Guidelines> {
   const checks: [label: string, prepare: Prepare][] = [
     ["awareness.system", () => systemGuidelines()],
-    ["awareness.scratch", () => scratchGuidelines(ctx, scratchSetting(pi))],
+    ["awareness.scratch", () => scratchGuidelines(ctx, process.env.TMPDIR)],
     ["awareness.tmux", () => tmuxGuidelines(ctx)],
     ["awareness.date", () => dateGuidelines()],
   ];
@@ -268,7 +257,7 @@ export default function (pi: ExtensionAPI) {
   let ready: Promise<Guidelines> | undefined;
 
   pi.on("before_agent_start", async (event, ctx) => {
-    ready ??= detectAll(pi, ctx);
+    ready ??= detectAll(ctx);
     const guidelines = await ready;
     if (guidelines.length > 0) {
       event.systemPromptOptions.promptGuidelines.push(...guidelines);
